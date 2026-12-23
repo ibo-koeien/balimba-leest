@@ -21,12 +21,20 @@
   let inst = null;          // inhoud van instellingen.json
   let opnames = { woorden: [], zinnen: [] };   // inhoud van opnames.json
   let stickers = { perLevel: 5, keuzePerVel: 6, stickers: [] };   // inhoud van stickers.json
+  let edities = [];         // alle anker-edities, voor de keuze op het beginscherm
+  let tochtBasis = null;    // tocht zoals in het bestand; 'tocht' is de liggende of de staande versie
   let tocht = null;         // inhoud van tocht.json: waar de stapstenen en de plekken liggen
   // Welke anker-editie speelt ze? Elke editie heeft eigen woordenlijsten, een eigen tocht
   // en eigen voortgang. NS is het voorvoegsel waaronder die voortgang op de iPad staat.
   let editie = null, editieNr = null, NS = "balimba.";
   let plek = { level: 0, ronde: 0 };
   let st = null;            // toestand van de lopende ronde
+  // Alleen bij een editie met vorm "rondes" (anker 5): in één ronde doet ze elk blad één keer.
+  // Een 'level' is dan een blad, en een 'ronde' van tien woorden heet daar een stukje.
+  let rondeNu = 1;          // de ronde waar ze nu in zit (1 = de eerste keer langs alle bladen)
+  let plekRonde = 0;        // de ronde waar 'plek' bij hoort
+  let proef = false;        // index.html?proef: uitproberen zonder dat het meetelt
+  const isR12 = () => !!editie && editie.vorm === "rondes";
 
   // ---------- Geluid ----------
   // Voorzeggen gebeurt met eigen opnames uit audio/. Welke er zijn, staat in data/opnames.json.
@@ -200,9 +208,47 @@
   // tegoed:   verdiende stickers die nog niet geplakt zijn
   const haal = (naam) => opslag.lees(NS + naam, {});
   const zet = (naam, waarde) => opslag.schrijf(NS + naam, waarde);
-  const rondeGedaan = (level, r) => (haal("doorgang")[level] || []).includes(r);
-  const geplakt = (level) => haal("stickers")[level] || [];
-  const tegoed = (level) => haal("tegoed")[level] || 0;
+  const rondeGedaan = (level, r) => isR12() ? stukKlaar(rondeNu, level, r) : (haal("doorgang")[level] || []).includes(r);
+  const geplakt = (level) => isR12() ? stickerVan(rondeNu, level) : haal("stickers")[level] || [];
+  const tegoed = (level) => isR12() ? (bladGelezen(rondeNu, level) && !geplakt(level).length ? 1 : 0) : haal("tegoed")[level] || 0;
+
+  // ---------- Rondes van 12 (anker 5) ----------
+  // De voortgang staat in één geheel dat alleen kan groeien; zie js/samen.js.
+  const sleutel = (...delen) => delen.join(".");
+  const voortgang = () => BalimbaSamen.voegSamen(haal("voortgang"), {});
+  const stukKlaar = (ronde, level, r) => sleutel(ronde, level + 1, r + 1) in voortgang().stuk;
+  function bladGelezen(ronde, level) {
+    const v = voortgang().stuk;
+    for (let r = 0; r < aantalRondes(level); r++) if (!(sleutel(ronde, level + 1, r + 1) in v)) return false;
+    return true;
+  }
+  const stickerVan = (ronde, level) => { const x = voortgang().sticker[sleutel(ronde, level + 1)]; return x ? [x[0]] : []; };
+  const rondeAf = (ronde) => woorden.levels.every((_, l) => stickerVan(ronde, l).length);
+  function huidigeRonde() { let r = 1; while (rondeAf(r)) r++; return r; }
+  function legVast(soort, k, waarde) {
+    const v = voortgang();
+    if (!(k in v[soort])) v[soort][k] = waarde;
+    zet("voortgang", v);
+  }
+  // Welk blad en welk stukje is nu aan de beurt? Eerst een blad waar ze al in bezig is, dan het laagste open blad.
+  function kiesPlekR12() {
+    const open = woorden.levels.map((_, l) => l).filter((l) => !bladGelezen(rondeNu, l));
+    if (!open.length) { plek = { level: Math.max(0, levelMetTegoed()), ronde: 0 }; return; }
+    if (!open.includes(plek.level)) {
+      const v = voortgang().stuk;
+      const laatst = (l) => Math.max(0, ...Object.keys(v).filter((k) => k.startsWith(sleutel(rondeNu, l + 1) + ".")).map((k) => v[k]));
+      const bezig = open.filter((l) => laatst(l) > 0).sort((a, b) => laatst(b) - laatst(a));
+      plek = { level: bezig.length ? bezig[0] : open[0], ronde: 0 };
+    }
+    if (rondeGedaan(plek.level, plek.ronde) || !(plek.ronde < aantalRondes(plek.level))) {
+      plek.ronde = Array.from({ length: aantalRondes(plek.level) }, (_, r) => r).find((r) => !rondeGedaan(plek.level, r));
+    }
+  }
+  // Gelijktrekken met de andere apparaten. Het beginscherm ververst mee, een lopend stukje niet.
+  function trekGelijk() {
+    if (!isR12() || proef) return;
+    BalimbaSamen.trekGelijk(editie).then(() => { if (!$("start").classList.contains("verborgen")) vulStart(); });
+  }
   function levelMetTegoed() {
     for (let i = 0; i < woorden.levels.length; i++) if (tegoed(i) > 0) return i;
     return -1;
@@ -217,6 +263,7 @@
 
   // Eenmalig: rondes die al gespeeld waren voordat het stickerbord bestond, tellen mee.
   function neemOudeRondesMee() {
+    if (isR12()) return;
     if (opslag.lees(NS + "migratie1", false)) return;
     const oud = opslag.lees(NS + "gedaan", {}), d = haal("doorgang"), t = haal("tegoed");
     for (const sleutel of Object.keys(oud)) {
@@ -291,6 +338,7 @@
   }
 
   function bewaarPlek() {
+    if (isR12()) return;      // die plek volgt uit de voortgang zelf, zodat elk apparaat hetzelfde aanwijst
     const perLevel = opslag.lees(NS + "rondePerLevel", {});
     perLevel[plek.level] = plek.ronde;
     opslag.schrijf(NS + "rondePerLevel", perLevel);
@@ -308,7 +356,66 @@
     plek.ronde = r; bewaarPlek(); vulStart();
   }
 
+  function vulAnkers() {
+    const el = $("ankers");
+    el.innerHTML = "";
+    for (const nr of edities.filter((x) => x.kiezer)) {
+      const a = document.createElement("a");
+      a.className = "anker" + (nr.nr === editieNr ? " actief" : "");
+      a.textContent = nr.naam;
+      a.href = "?anker=" + nr.nr;
+      el.appendChild(a);
+    }
+  }
+
+  // Beginscherm bij rondes van 12: vier rondjes zoals op het schoolblad, twaalf bladen en zes stukjes.
+  function vulStartR12() {
+    const h = huidigeRonde();
+    if (h !== plekRonde) { plek = { level: -1, ronde: 0 }; plekRonde = h; }      // nieuwe ronde: weer vooraan beginnen
+    rondeNu = h;
+    kiesPlekR12();
+    document.body.dataset.ronde = String(((rondeNu - 1) % 4) + 1);
+    const n = woorden.levels.length, klaar = woorden.levels.filter((_, l) => geplakt(l).length).length;
+    const lvl = woorden.levels[plek.level];
+    $("waar").textContent = (proef ? "Proef, telt niet mee · " : "") + "Blad " + lvl.nummer + " · " + lvl.naam;
+
+    vulKiezer($("tochten"), Math.max(editie.rondes || 4, rondeNu), rondeNu - 1, (i) => i + 1 < rondeNu, (i) => {
+      if (i + 1 > rondeNu) { speelAf($("tochten").children[i], "wiebel"); return; }
+      rondeNu = i + 1; toonBord();        // een eerdere ronde terugkijken
+    });
+    [...$("tochten").children].forEach((b, i) => b.classList.toggle("dicht", i + 1 > rondeNu));
+
+    vulKiezer($("levels"), n, plek.level, () => false, (l) => {
+      if (bladGelezen(rondeNu, l)) { speelAf($("levels").children[l], "wiebel"); return; }
+      plek = { level: l, ronde: 0 }; vulStartR12();
+    });
+    [...$("levels").children].forEach((b, l) => {
+      const id = geplakt(l)[0];
+      b.setAttribute("aria-label", "Blad " + (l + 1) + (id ? ", klaar" : ""));
+      if (!id) { if (tegoed(l)) b.textContent = "🎁"; return; }
+      const img = document.createElement("img");
+      img.alt = ""; img.draggable = false; img.src = "img/stickers/" + id + ".svg";
+      b.replaceChildren(img); b.classList.add("beplakt");
+    });
+    vulKiezer($("rondes"), aantalRondes(plek.level), plek.ronde, (r) => rondeGedaan(plek.level, r), (r) => {
+      if (rondeGedaan(plek.level, r)) { speelAf($("rondes").children[r], "wiebel"); return; }
+      plek.ronde = r; vulStartR12();
+    });
+
+    const strook = $("ministickers");
+    strook.innerHTML = '<svg class="mini-auto" viewBox="0 0 160 150"><use href="#t-racekat"/></svg><b></b>';
+    strook.lastChild.textContent = klaar + " van de " + n;
+    $("naarBord").classList.toggle("wenk", !!openTegoed());
+    $("stilUitleg").classList.toggle("verborgen", rondeWoorden().every(kanHoren));
+
+    const s = BalimbaSamen.status();
+    $("samenStatus").textContent = proef ? "" : s.staat === "goed" ? "☁️ Score gelijk op al je apparaten"
+      : s.staat === "fout" ? "☁️ Score nog niet bijgewerkt: " + s.reden
+      : s.staat === "wacht" ? "☁️ Score ophalen…" : "Score staat alleen op dit apparaat";
+  }
+
   function vulStart() {
+    if (isR12()) { vulStartR12(); return; }
     const lvl = alleLevels()[plek.level];
     $("waar").textContent = editie.naam + " · " + lvl.naam;
     vulKiezer($("levels"), alleLevels().length, plek.level, () => false, kiesLevel, (i) => alleLevels()[i].label || String(i + 1));
@@ -341,6 +448,13 @@
   // ---------- De ronde ----------
 
   function startRonde() {
+    if (isR12()) {
+      // Ligt er nog een sticker klaar, dan eerst die. En nooit een stukje dat al gelezen is
+      // (dat kan intussen ook op een ander apparaat gebeurd zijn).
+      const t = openTegoed();
+      if (t) { toonKiezen(t.level); return; }
+      kiesPlekR12();
+    }
     const lijst = rondeWoorden();
     st = {
       rij: schud(lijst).map((w) => ({ w, terug: false, sterGehad: false })),
@@ -370,8 +484,17 @@
     const el = $("woord");
     el.textContent = item.w;
     el.className = "woord " + (item.w.length > 6 ? "lang" : "kort") + (item.terug ? " terug" : "");
+    pasWoord();
     speelAf(el, "komt");
     zetKnoppen();
+  }
+
+  // Past een lang woord niet op een smal scherm, dan krijgt het precies de maat die wel past.
+  function pasWoord() {
+    const el = $("woord");
+    el.style.fontSize = "";
+    const ruimte = el.closest(".midden").clientWidth, breed = el.scrollWidth + el.offsetWidth - el.clientWidth;
+    if (breed > ruimte) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * (ruimte / breed) * 0.98) + "px";
   }
 
   // Celeste leest het woord, luistert met het oortje en beoordeelt daarna zelf.
@@ -386,6 +509,7 @@
 
   // De hoeveelste keer dat ze dit level doorloopt (1 = de eerste keer).
   function doorgangNr(level) {
+    if (isR12()) return rondeNu;
     const n = haal("doorgangNr")[level];
     return (n == null ? geplakt(level).length + tegoed(level) : n) + 1;
   }
@@ -515,12 +639,17 @@
     fanfare();
 
     // Deze ronde telt mee voor de lopende doorgang van het level.
-    const l = plek.level, n = aantalRondes(l), rondeNu = plek.ronde;
-    const d = haal("doorgang");
-    const gedaan = new Set(d[l] || []);
+    const l = plek.level, n = aantalRondes(l), net = plek.ronde;
+    const d = isR12() ? {} : haal("doorgang");
+    const gedaan = new Set(isR12() ? [...Array(n).keys()].filter((r) => rondeGedaan(l, r)) : d[l] || []);
     gedaan.add(plek.ronde);
     let verdiend = false, feest = false;
-    if (gedaan.size >= n) {
+    if (isR12()) {
+      legVast("stuk", sleutel(rondeNu, l + 1, plek.ronde + 1), Date.now());
+      d[l] = [...gedaan];
+      verdiend = tegoed(l) > 0;
+      trekGelijk();
+    } else if (gedaan.size >= n) {
       // Alle rondes gespeeld: het level is één keer rond. Dat levert een sticker op, tot de rij vol is.
       // Een bonuslevel levert geen sticker op maar een feestje.
       const nr = haal("doorgangNr"); nr[l] = doorgangNr(l); zet("doorgangNr", nr);
@@ -535,7 +664,7 @@
     } else {
       d[l] = [...gedaan];
     }
-    zet("doorgang", d);
+    if (!isR12()) zet("doorgang", d);
 
     // Volgende ronde klaarzetten: de eerstvolgende die in deze doorgang nog niet gespeeld is.
     for (let k = 1; k <= n; k++) {
@@ -550,7 +679,7 @@
     rij.innerHTML = "";
     for (let r = 0; r < n; r++) {
       const b = document.createElement("span");
-      b.className = "kies" + (klaarNu.has(r) ? " gedaan" : "") + (r === rondeNu ? " net" : "");
+      b.className = "kies" + (klaarNu.has(r) ? " gedaan" : "") + (r === net ? " net" : "");
       b.textContent = String(r + 1);
       rij.appendChild(b);
     }
@@ -598,8 +727,24 @@
   };
   const allesAf = () => woorden.levels.every((_, i) => levelKlaar(i));
 
+  // Op het circuit staat de auto naast de steen en niet op de sticker: op een recht stuk een eindje
+  // verder op de weg, en in een bocht of op een zijkant aan de binnenkant van de baan.
+  function naastSteen(p) {
+    if (!tocht.lus) return p;
+    const punten = [tocht.start].concat(...tocht.levels.map((l) => l.stappen));
+    const q = punten[(punten.indexOf(p) + 1) % punten.length], dx = q[0] - p[0];
+    const kant = Math.abs(dx) > Math.abs(q[1] - p[1]) ? Math.sign(dx) : Math.sign(tocht.midden[0] - p[0]);
+    return [p[0] + kant * 82, p[1]];
+  }
+
   // Waar staat het katje? Bij de laatst geplakte sticker, anders bij het huisje.
   function katPlek() {
+    if (isR12()) {
+      const v = voortgang().sticker;
+      let l = -1;
+      tocht.levels.forEach((_, i) => { const x = v[sleutel(rondeNu, i + 1)]; if (x && (l < 0 || x[1] > v[sleutel(rondeNu, l + 1)][1])) l = i; });
+      return l < 0 ? tocht.start : tocht.levels[l].stappen[0];
+    }
     const k = opslag.lees(NS + "kat", null);
     if (k && tocht.levels[k.level] && (k.i < stickers.perLevel ? geplakt(k.level).length > k.i : uiGeplakt(k.level))) return tocht.levels[k.level].stappen[k.i];
     for (let l = woorden.levels.length - 1; l >= 0; l--) {
@@ -610,11 +755,30 @@
     return tocht.start;
   }
 
+  // Op een staand scherm (telefoon) hoort een staande kaart, als de tocht die heeft.
+  function kiesKaart() {
+    tocht = tochtBasis.staand && window.innerHeight > window.innerWidth ? tochtBasis.staand : tochtBasis;
+  }
+
+  // Een vloeiende, gesloten baan die precies door alle punten gaat.
+  function baan(p) {
+    const n = p.length, q = (i) => p[(i + n) % n];
+    let d = "M" + p[0].join(" ");
+    for (let i = 0; i < n; i++) {
+      const [a, b, c, e] = [q(i - 1), q(i), q(i + 1), q(i + 2)];
+      d += " C" + [b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (e[0] - b[0]) / 6, c[1] - (e[1] - b[1]) / 6, c[0], c[1]].map(Math.round).join(" ");
+    }
+    return d + "Z";
+  }
+
   // Tekent de tocht in een vak. Geeft de stenen terug, per level een rij.
   function tekenTocht(vak, doelLevel, doelUi) {
+    kiesKaart();
     const B = tocht.breedte, H = tocht.hoogte;
     const pct = (p) => ({ left: (p[0] / B) * 100 + "%", top: (p[1] / H) * 100 + "%" });
     vak.innerHTML = "";
+    vak.style.setProperty("--verh", B / H);
+    if (tocht.steen) vak.style.setProperty("--steen", tocht.steen + "%");
 
     const kaart = svgEl("svg", { class: "kaart", viewBox: "0 0 " + B + " " + H });
     // Het pad: een vloeiende lijn langs alle stappen.
@@ -625,8 +789,16 @@
       d += " Q" + punten[i][0] + " " + punten[i][1] + " " + m[0] + " " + m[1];
     }
     d += " L" + punten[punten.length - 1][0] + " " + punten[punten.length - 1][1];
-    kaart.appendChild(svgEl("path", { d, fill: "none", stroke: "#fff3cf", "stroke-width": 26, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: ".95" }));
-    kaart.appendChild(svgEl("path", { d, fill: "none", stroke: "#f0d9a0", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": "2 16" }));
+    if (tocht.lus) d = baan(punten);
+    const lijn = (kleur, dikte, streep) => kaart.appendChild(svgEl("path", Object.assign({ d, fill: "none", stroke: kleur, "stroke-width": dikte, "stroke-linecap": streep ? "butt" : "round", "stroke-linejoin": "round" }, streep ? { "stroke-dasharray": streep } : {})));
+    if (tocht.weg === "race") {
+      // Een racebaan: rood-witte rand, asfalt en een witte middenstreep.
+      lijn("#ffffff", 58); lijn("#ff7b8e", 58, "22 22"); lijn("#6f6a86", 46); lijn("#ffffff", 4, "18 16");
+    } else {
+      lijn("#fff3cf", 26); lijn("#f0d9a0", 4, "2 16");
+      kaart.lastChild.setAttribute("stroke-linecap", "round");
+      kaart.firstChild.setAttribute("opacity", ".95");
+    }
 
     const zet = (id, x, y, w, klas) => {
       const u = svgEl("use", { href: "#" + id, x: x - w / 2, y: y - w * (120 / 140) + 14, width: w, height: w * (120 / 140) });
@@ -634,7 +806,20 @@
       kaart.appendChild(u);
       return u;
     };
-    zet("t-huis", tocht.start[0], tocht.start[1] + 22, 120);
+    zet(tocht.startPlek || "t-huis", tocht.start[0], tocht.start[1] + 22, 120);
+    if (tocht.midden) {
+      // In het midden van de baan: de hoeveelste ronde dit is, met de rondjes van het schoolblad.
+      const [mx, my, mw] = tocht.midden, aantal = Math.max(editie.rondes || 4, rondeNu);
+      const kop = svgEl("text", { x: mx, y: my - 6, "text-anchor": "middle", "font-size": 62, "font-weight": 700, fill: "#5d2fc4", stroke: "#fff", "stroke-width": 10, "paint-order": "stroke", "stroke-linejoin": "round", "font-family": "Andika, sans-serif" });
+      kop.textContent = "ronde " + rondeNu;
+      kaart.appendChild(kop);
+      const stap = Math.min(62, mw / aantal);
+      for (let i = 1; i <= aantal; i++) {
+        const x = mx + (i - (aantal + 1) / 2) * stap;
+        kaart.appendChild(svgEl("circle", { cx: x, cy: my + 48, r: stap * 0.42, fill: "#fff", stroke: i === rondeNu ? "#8a4fff" : "#cbbce8", "stroke-width": i === rondeNu ? 6 : 4 }));
+        if (rondeAf(i)) { const t = svgEl("text", { x, y: my + 48 + stap * 0.24, "text-anchor": "middle", "font-size": stap * 0.68, fill: "#ffb800" }); t.textContent = "★"; kaart.appendChild(t); }
+      }
+    }
     // Een bordje 'start' boven het huisje.
     const sx = tocht.start[0], sy = tocht.start[1] - 86;
     kaart.appendChild(svgEl("rect", { x: sx - 50, y: sy, width: 100, height: 34, rx: 17, fill: "#8a4fff", stroke: "#fff", "stroke-width": 3 }));
@@ -648,6 +833,7 @@
       const af = levelKlaar(i);
       const w = lvl.grootte || (lvl.groot ? 180 : (tocht.plekGrootte || 132));
       const u = zet("p-" + lvl.plek, eind[0], eind[1] - 32, w, "plek" + (af ? " af" : ""));
+      if (tocht.nummer === "steen") return u;      // het nummer staat dan op de steen zelf
       const nr = svgEl("g", {});
       // Het nummer staat links naast de eindsteen, of (bij een krappe tocht) linksboven op de plek.
       const boven = tocht.nummer === "boven" || tocht.nummer === "rechtsboven";
@@ -719,8 +905,8 @@
     }
 
     const loper = svgEl("svg", { class: "loper", viewBox: "0 0 160 150" });
-    loper.appendChild(svgEl("use", { href: "#t-kat" }));
-    Object.assign(loper.style, pct(katPlek()));
+    loper.appendChild(svgEl("use", { href: "#" + (tocht.loper || "t-kat") }));
+    Object.assign(loper.style, pct(naastSteen(katPlek())));
     vak.appendChild(loper);
 
     return { stenen, doel, plekken, loper, pct };
@@ -746,7 +932,7 @@
     }
 
     // Een vel met stickers: eerst de stickers die nog nergens geplakt zijn.
-    const gebruikt = new Set(Object.values(haal("stickers")).flat());
+    const gebruikt = new Set(isR12() ? woorden.levels.flatMap((_, l) => geplakt(l)) : Object.values(haal("stickers")).flat());
     const alle = schud(stickers.stickers.map((x) => x.id));
     const keuze = alle.filter((id) => !gebruikt.has(id)).concat(alle.filter((id) => gebruikt.has(id))).slice(0, stickers.keuzePerVel);
     const vel = $("vel");
@@ -809,6 +995,10 @@
       i = stickers.perLevel;
       // Level af: het beginscherm springt naar het volgende level.
       if (woorden.levels[level + 1]) { kiesLevel(level + 1); }
+    } else if (isR12()) {
+      legVast("sticker", sleutel(rondeNu, level + 1), [id, Date.now()]);
+      i = 0;
+      trekGelijk();
     } else {
       const s = haal("stickers"); s[level] = (s[level] || []).concat(id); zet("stickers", s);
       const t = haal("tegoed"); t[level] = Math.max(0, (t[level] || 0) - 1); zet("tegoed", t);
@@ -816,7 +1006,7 @@
       // Vierde sticker erop: de volgende stap is de ui-ronde van dit level.
       if (heeftUi() && stickersVol(level) && !uiGeplakt(level) && plek.level === level) { plek.ronde = "ui"; bewaarPlek(); }
     }
-    opslag.schrijf(NS + "kat", { level, i });
+    if (!isR12()) opslag.schrijf(NS + "kat", { level, i });
 
     const v = doel.getBoundingClientRect();
     zweef.classList.add("landt");
@@ -834,7 +1024,7 @@
     const { stenen, plekken, loper, pct } = tekenTocht($("tocht"), -1);
 
     // Voor de ouder: een sticker lang ingedrukt houden haalt hem weer weg.
-    stenen.forEach((rij, l) => rij.forEach((v, i) => {
+    if (!isR12()) stenen.forEach((rij, l) => rij.forEach((v, i) => {
       if (!v.classList.contains("vol")) return;
       let timer = null;
       const stop = () => clearTimeout(timer);
@@ -853,22 +1043,23 @@
     const levelAf = levelKlaar(nieuw.level);
     stenen[nieuw.level][nieuw.i].classList.add("net");
     if (levelAf) plekken[nieuw.level].classList.remove("af");     // kleurt zo meteen in
-    Object.assign(loper.style, pct(nieuw.van));
+    Object.assign(loper.style, pct(naastSteen(nieuw.van)));
     void loper.getBoundingClientRect();
     setTimeout(() => {
       loper.classList.add("loopt");
-      Object.assign(loper.style, pct(tocht.levels[nieuw.level].stappen[nieuw.i]));
+      Object.assign(loper.style, pct(naastSteen(tocht.levels[nieuw.level].stappen[nieuw.i])));
     }, 350);
     setTimeout(() => {
       if (levelAf) { plekken[nieuw.level].classList.add("af", "net"); fanfare(); } else { belletje(); }
     }, 1500);
-    if (allesAf()) setTimeout(toonFinale, 4200);
+    if (allesAf()) setTimeout(() => { if (!isR12() || !$("stickerbord").classList.contains("verborgen")) toonFinale(); }, 4200);
   }
 
   // ---------- Finale: alle dertig stickers zijn geplakt ----------
 
   function toonFinale() {
     toonScherm("finale");
+    $("finaleTekst").textContent = isR12() ? "Ronde " + rondeNu + " klaar!" : "";
     const feest = $("feest");
     feest.innerHTML = "";
     const dier = (id) => { const d = svgEl("svg", { class: "dier", viewBox: "0 0 160 150" }); d.appendChild(svgEl("use", { href: "#" + id })); return d; };
@@ -909,13 +1100,34 @@
       .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
 
+  // Een ander apparaat koppelen: de link uit het ouderdashboard draagt de koppelcode achter het hekje.
+  // Die code gaat niet naar een server en verdwijnt meteen uit de adresbalk.
+  async function koppelViaLink() {
+    const m = location.hash.match(/^#koppel=(.+)$/);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    const code = BalimbaSamen.leesCode(m[1]);
+    if (!code) { window.alert("Deze koppellink klopt niet. Maak in het ouderdashboard een nieuwe."); return; }
+    if (!window.confirm("Dit apparaat koppelen, zodat de score overal gelijk is?")) return;
+    try { await BalimbaSamen.koppel(code); } catch (e) { window.alert("Koppelen lukte niet. " + e.message); }
+  }
+
   async function laad() {
     try {
       const ed = await haalJson("data/edities.json");
-      editieNr = new URLSearchParams(location.search).get("anker") || ed.standaard;
+      edities = Object.keys(ed.edities).map((nr) => Object.assign({ nr }, ed.edities[nr]));
+      // Zonder ?anker= opent het spel het anker dat op dit apparaat het laatst gekozen is.
+      const vraag = new URLSearchParams(location.search);
+      editieNr = vraag.get("anker") || opslag.lees("balimba.anker", ed.standaard);
       if (!ed.edities[editieNr]) editieNr = ed.standaard;
       editie = ed.edities[editieNr];
-      NS = editie.opslag;
+      proef = isR12() && vraag.has("proef");
+      if (!proef) opslag.schrijf("balimba.anker", editieNr);
+      NS = proef ? "balimba.proef." : editie.opslag;
+      document.body.classList.toggle("r12", isR12());
+      if (isR12()) { $("levelLabel").textContent = "Blad"; $("rondeLabel").textContent = "Stukje"; $("tochtRij").classList.remove("verborgen"); }
+      vulAnkers();
+      if (isR12()) await koppelViaLink();
       document.body.classList.toggle("winter", editie.thema === "winter");
       plek = opslag.lees(NS + "plek", { level: 0, ronde: 0 });
       const [w, i] = await Promise.all([haalJson(editie.woorden), haalJson("data/instellingen.json")]);
@@ -923,11 +1135,13 @@
       // Ontbreekt de lijst met opnames, dan speelt het spel zonder stem.
       opnames = await haalJson("data/opnames.json").catch(() => opnames);
       stickers = await haalJson("data/stickers.json").catch(() => stickers);
-      tocht = await haalJson(editie.tocht);
+      tocht = tochtBasis = await haalJson(editie.tocht);
       stickers.perLevel = editie.stickersPerLevel || stickers.perLevel;
       if (!alleLevels()[plek.level] || plek.ronde >= aantalRondes(plek.level)) plek = { level: 0, ronde: 0 };
       neemOudeRondesMee();
+      if (isR12()) plek = { level: -1, ronde: 0 };
       vulStart();
+      trekGelijk();
       // Voorbeeld voor de ouder: index.html?toon=aap laat de dansende aap zien, zonder iets te bewaren.
       const toon = new URLSearchParams(location.search).get("toon");
       if (toon === "finale") toonFinale();
@@ -974,6 +1188,20 @@
   $("naarUiSticker").addEventListener("click", () => {
     const t = openTegoed();
     if (t) toonKiezen(t.level, t.ui); else toonBord();
+  });
+
+  // Terug bij het spel of weer verbinding: de score opnieuw gelijktrekken.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && woorden) trekGelijk(); });
+  window.addEventListener("online", () => { if (woorden) trekGelijk(); });
+  // Draaien van het scherm: woord opnieuw passend maken, en de kaart liggend of staand tekenen.
+  window.addEventListener("resize", () => {
+    if (st) pasWoord();
+    if (!isR12() || !tochtBasis || !tochtBasis.staand) return;
+    const wissel = tocht !== (window.innerHeight > window.innerWidth ? tochtBasis.staand : tochtBasis);
+    if (!wissel || document.querySelector(".zweef")) return;
+    if (!$("stickerbord").classList.contains("verborgen")) toonBord();
+    const t = !$("kiezen").classList.contains("verborgen") && openTegoed();
+    if (t) toonKiezen(t.level);
   });
 
   laad();

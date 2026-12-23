@@ -268,9 +268,9 @@ body[data-vorm="alleen"] .goed .duim { display: inline; }
 .tocht {
   --rest: 60px;
   position: relative; flex: none;
-  aspect-ratio: 1000 / 700;
-  width: min(100%, calc((100vh - var(--rest)) * 1000 / 700));
-  width: min(100%, calc((100dvh - var(--rest)) * 1000 / 700));
+  aspect-ratio: var(--verh, 1.42857);
+  width: min(100%, calc((100vh - var(--rest)) * var(--verh, 1.42857)));
+  width: min(100%, calc((100dvh - var(--rest)) * var(--verh, 1.42857)));
 }
 #kiesTocht { --rest: clamp(190px, 26vh, 230px); }
 .tocht > svg.kaart { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -389,3 +389,141 @@ body[data-vorm="alleen"] .goed .duim { display: inline; }
 .tocht .sneeuw i { position: absolute; top: -6%; color: #fff; text-shadow: 0 0 3px rgba(120, 150, 200, .5); font-style: normal; animation: sneeuwval linear infinite; }
 @keyframes sneeuwval { to { transform: translate(30px, 760px) rotate(180deg); } }
 @media (prefers-reduced-motion: reduce) { .tocht .sneeuw { display: none; } .kies.ui.wenk { animation: none; } }
+
+/* ---------- Kiezen tussen de ankers ---------- */
+.ankers { display: flex; gap: 6px; background: rgba(255, 255, 255, .7); border-radius: 999px; padding: 5px; }
+.anker { padding: 8px 20px; border-radius: 999px; font-size: 20px; font-weight: 700; color: var(--zacht); text-decoration: none; }
+.anker.actief { background: var(--paars); color: #fff; }
+.samen { margin: 0; font-size: 15px; color: var(--zacht); }
+.samen:empty { display: none; }
+
+/* ---------- Rondes van 12 (anker 5) ---------- */
+.r12 #start { gap: 13px; }
+.r12 #start .duo .dier { width: clamp(80px, 11vw, 120px); }
+.r12 #tochten .kies { border-radius: 50%; }
+.r12 #tochten .kies.dicht { border-style: dashed; color: #b9a8d8; }
+.r12 #levels { display: grid; grid-template-columns: repeat(6, 58px); }
+.r12 .kies.beplakt { background: #fff8dc; border-color: var(--goud); }
+.r12 .kies.beplakt img { width: 40px; height: 40px; display: block; margin: 0 auto; }
+.r12 .strook .vakjes { font-size: 24px; }
+.mini-auto { width: 56px; height: 52px; display: block; overflow: visible; }
+.finaletekst { margin: 0; z-index: 1; font-size: clamp(40px, 8vw, 80px); color: var(--paars-diep); text-shadow: 0 4px 0 #fff; text-align: center; }
+.finaletekst:empty { display: none; }
+
+.r12 .tocht .vakje.steen, .r12 .tocht .vakje.steen.eind { width: var(--steen, 8.6%); border-width: 5px; border-color: #ffc21a; background: #fff3c4; box-shadow: 0 0 0 3px #fff, 0 4px 8px rgba(43, 27, 74, .25); }
+.r12 .tocht .vakje.steen.vol { background: #fff; }
+.r12 .tocht .vakje.steen .nr { display: block; font-weight: 700; font-size: clamp(18px, 3vw, 34px); line-height: 1; }
+.r12 .tocht .loper { width: calc(var(--steen, 8.6%) * 1.05); transform: translate(-50%, -55%); }
+.r12 .tocht.kiest .vakje.steen.doel { border-color: var(--paars); }
+
+/* Elke ronde een andere lucht: ochtend, strand, zonsondergang, avond. */
+.r12[data-ronde="2"] { --lucht-boven: #a8e6f5; --lucht-onder: #fff3cf; }
+.r12[data-ronde="2"] .landschap .heuvel1 { fill: #fbe7b0; }
+.r12[data-ronde="2"] .landschap .heuvel2 { fill: #f5d98c; }
+.r12[data-ronde="3"] { --lucht-boven: #ffd9b8; --lucht-onder: #ffc4dc; }
+.r12[data-ronde="3"] .landschap .heuvel1 { fill: #f7c9a6; }
+.r12[data-ronde="3"] .landschap .heuvel2 { fill: #eeb08c; }
+.r12[data-ronde="4"] { --lucht-boven: #b9b2f0; --lucht-onder: #dcc8ff; --zacht: #54467a; }
+.r12[data-ronde="4"] .landschap .heuvel1 { fill: #a9c9d8; }
+.r12[data-ronde="4"] .landschap .heuvel2 { fill: #90b8c6; }
+
+/* ---------- Liggende iPad: de aap en het katje naast de titel, zodat alles op één scherm past ---------- */
+.rond { flex: none; }
+@media (min-width: 900px) and (max-height: 900px) and (min-height: 521px) {
+  #start { position: relative; gap: 12px; }
+  #start .duo { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 720px; justify-content: space-between; }
+  #start .duo .dier, .r12 #start .duo .dier { width: 128px; }
+  #start h1 { font-size: 54px; }
+  .r12 #levels { grid-template-columns: repeat(12, 54px); }
+  .r12 #levels .kies { width: 54px; }
+  #start #speel { width: 112px; height: 112px; }
+}
+
+/* ---------- Telefoon, staand ---------- */
+@media (max-width: 600px) {
+  .scherm { padding-left: 12px; padding-right: 12px; }
+  #start { gap: 11px; }
+  #start .duo .dier { width: 74px; }
+  h1 { font-size: 34px; }
+  .waar { font-size: 17px; }
+  .samen { font-size: 13px; }
+  .anker { font-size: 17px; padding: 6px 18px; }
+  .kiesrij { gap: 8px; }
+  .kiesrij .label { width: 52px; font-size: 15px; }
+  .kiezer { gap: 7px; flex-wrap: wrap; }
+  .kies { width: 42px; height: 42px; font-size: 20px; border-radius: 13px; }
+  .kies.bonus, .kies.ui { min-width: 42px; padding: 0 8px; }
+  .kies.gedaan::after { font-size: 17px; top: -9px; right: -6px; }
+  .r12 #levels { grid-template-columns: repeat(6, 42px); }
+  .r12 .kies.beplakt img { width: 28px; height: 28px; }
+  .vakje { width: 40px; height: 40px; }
+  .knoppen { min-height: 128px; }
+  .keuze { gap: 18px; }
+  .voortgang { justify-content: center; }
+  #spel header { grid-template-columns: 48px 1fr; }
+  #spel header > span { display: none; }
+  .klein { width: 46px; height: 46px; }
+  .ster { font-size: 25px; } .sterren.eind { gap: 2px; } .sterren.eind .ster { font-size: 30px; }
+  .woord { border-radius: 28px; padding: .2em .35em .26em; min-width: 72vw; }
+  #kiesTocht { --rest: 230px; }
+  .vel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 22px; padding: 10px 24px; }
+  .vel .sticker { width: 66px; }
+  .feest .dier { width: 92px; }
+  .feest .gorilla { width: 180px; }
+  .uitekst { font-size: 50px; }
+}
+@media (max-width: 350px) {
+  .kies { width: 36px; height: 36px; }
+  .r12 #levels { grid-template-columns: repeat(6, 36px); }
+  .rond { width: 88px; height: 88px; }
+}
+
+/* ---------- Telefoon, liggend ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .scherm { padding: calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  #start { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; justify-items: start; column-gap: 28px; row-gap: 7px; }
+  #start > * { grid-column: 1; }
+  #start .duo { display: none; }
+  #start h1 { font-size: 26px; grid-column: 2; grid-row: 1; justify-self: center; }
+  #start .ankers { grid-column: 2; grid-row: 2; justify-self: center; }
+  #start #waar { grid-column: 2; grid-row: 3; justify-self: center; max-width: 250px; }
+  #start #naarBord { grid-column: 2; grid-row: 4; justify-self: center; }
+  #start #speel { grid-column: 2; grid-row: 5 / span 2; justify-self: center; width: 84px; height: 84px; }
+  #start #tochtRij { grid-row: 1 / span 2; } #start #tochtRij + .kiesrij { grid-row: 3 / span 2; } #start #tochtRij + .kiesrij + .kiesrij { grid-row: 5; }
+  #start #samenStatus { grid-row: 6; max-width: 340px; text-align: left; }
+  #start #stilUitleg { display: none; }
+  .waar { font-size: 15px; } .samen { font-size: 12px; }
+  .anker { font-size: 16px; padding: 4px 16px; }
+  .kiesrij .label { width: 50px; font-size: 15px; }
+  .kiezer { gap: 7px; }
+  .kies { width: 42px; height: 42px; font-size: 20px; border-radius: 13px; }
+  .r12 #levels { grid-template-columns: repeat(6, 42px); }
+  .r12 .kies.beplakt img { width: 28px; height: 28px; }
+  .strook { padding: 4px 14px; } .strook .vakje { width: 32px; height: 32px; } .mini-auto { width: 40px; height: 37px; } .r12 .strook .vakjes { font-size: 19px; }
+
+  /* Lezen: het woord links, de knoppen rechts onder elkaar. */
+  #spel { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; column-gap: 14px; }
+  #spel header { grid-column: 1; }
+  #spel .knoppen { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: center; justify-content: space-evenly; width: auto; min-height: 0; height: 100%; }
+  #spel .rond { width: 88px; height: 88px; font-size: 44px; } #spel .rond svg { width: 50px; height: 50px; }
+  .ster { font-size: 26px; }
+  .bord { margin-top: 74px; } .dier.houdt { width: 96px; }
+  .woord { border-radius: 28px; }
+  .woord.kort { font-size: 110px; } .woord.lang { font-size: 88px; }
+
+  #klaar { gap: 8px; } #klaar .gorilla { width: 130px; } #klaar .duo .dier { width: 96px; }
+  .sterren.eind .ster { font-size: 32px; }
+  #klaar .rond { width: 84px; height: 84px; font-size: 42px; }
+  #kiezen { flex-direction: row; gap: 14px; }
+  #kiesTocht { --rest: 26px; flex: 0 1 auto; max-width: calc(100% - 200px); }
+  .vel { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; padding: 12px 16px; }
+  .vel .sticker { width: 66px; }
+  .tocht { --rest: 22px; }
+  #finale, #uifeest { gap: 8px; } .feest .dier { width: 90px; } .feest .gorilla { width: 150px; } .finaletekst { font-size: 36px; } .uitekst { font-size: 48px; }
+  #finale .rond, #uifeest .rond { width: 76px; height: 76px; }
+}
+/* Korte telefoon (of met de balken van de browser erbij): zonder de dieren past alles. */
+@media (max-width: 600px) and (max-height: 760px) {
+  #start .duo { display: none; }
+  .bord { margin-top: 70px; }
+}

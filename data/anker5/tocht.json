@@ -1,0 +1,260 @@
+{
+ "breedte": 1000,
+ "hoogte": 700,
+ "lus": true,
+ "start": [
+  95,
+  415
+ ],
+ "startPlek": "t-finish",
+ "loper": "t-racekat",
+ "weg": "race",
+ "plekGrootte": 128,
+ "steen": 8.6,
+ "midden": [
+  500,
+  400,
+  300
+ ],
+ "nummer": "steen",
+ "levels": [
+  {
+   "plek": "boomhut",
+   "stappen": [
+    [
+     110,
+     175
+    ]
+   ]
+  },
+  {
+   "plek": "paddenstoel",
+   "stappen": [
+    [
+     305,
+     165
+    ]
+   ]
+  },
+  {
+   "plek": "schip",
+   "stappen": [
+    [
+     500,
+     175
+    ]
+   ]
+  },
+  {
+   "plek": "palmeiland",
+   "stappen": [
+    [
+     695,
+     165
+    ]
+   ]
+  },
+  {
+   "plek": "vuurtoren",
+   "stappen": [
+    [
+     890,
+     175
+    ]
+   ]
+  },
+  {
+   "plek": "tent",
+   "stappen": [
+    [
+     905,
+     410
+    ]
+   ]
+  },
+  {
+   "plek": "molen",
+   "stappen": [
+    [
+     905,
+     640
+    ]
+   ]
+  },
+  {
+   "plek": "regenboog",
+   "stappen": [
+    [
+     745,
+     630
+    ]
+   ]
+  },
+  {
+   "plek": "luchtballon",
+   "stappen": [
+    [
+     585,
+     645
+    ]
+   ]
+  },
+  {
+   "plek": "raket",
+   "stappen": [
+    [
+     425,
+     630
+    ]
+   ]
+  },
+  {
+   "plek": "kasteel",
+   "stappen": [
+    [
+     265,
+     645
+    ]
+   ]
+  },
+  {
+   "plek": "paleis",
+   "stappen": [
+    [
+     105,
+     635
+    ]
+   ]
+  }
+ ],
+ "staand": {
+  "breedte": 700,
+  "hoogte": 1030,
+  "lus": true,
+  "start": [
+   100,
+   585
+  ],
+  "startPlek": "t-finish",
+  "loper": "t-racekat",
+  "weg": "race",
+  "plekGrootte": 128,
+  "steen": 12.6,
+  "midden": [
+   350,
+   590,
+   290
+  ],
+  "nummer": "steen",
+  "levels": [
+   {
+    "plek": "boomhut",
+    "stappen": [
+     [
+      100,
+      385
+     ]
+    ]
+   },
+   {
+    "plek": "paddenstoel",
+    "stappen": [
+     [
+      105,
+      180
+     ]
+    ]
+   },
+   {
+    "plek": "schip",
+    "stappen": [
+     [
+      350,
+      170
+     ]
+    ]
+   },
+   {
+    "plek": "palmeiland",
+    "stappen": [
+     [
+      595,
+      180
+     ]
+    ]
+   },
+   {
+    "plek": "vuurtoren",
+    "stappen": [
+     [
+      600,
+      385
+     ]
+    ]
+   },
+   {
+    "plek": "tent",
+    "stappen": [
+     [
+      600,
+      590
+     ]
+    ]
+   },
+   {
+    "plek": "molen",
+    "stappen": [
+     [
+      600,
+      795
+     ]
+    ]
+   },
+   {
+    "plek": "regenboog",
+    "stappen": [
+     [
+      600,
+      985
+     ]
+    ]
+   },
+   {
+    "plek": "luchtballon",
+    "stappen": [
+     [
+      430,
+      975
+     ]
+    ]
+   },
+   {
+    "plek": "raket",
+    "stappen": [
+     [
+      265,
+      985
+     ]
+    ]
+   },
+   {
+    "plek": "kasteel",
+    "stappen": [
+     [
+      100,
+      975
+     ]
+    ]
+   },
+   {
+    "plek": "paleis",
+    "stappen": [
+     [
+      100,
+      790
+     ]
+    ]
+   }
+  ]
+ }
+}

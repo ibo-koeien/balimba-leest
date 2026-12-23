@@ -14,7 +14,20 @@
       "tocht": "data/anker4/tocht.json",
       "stickersPerLevel": 4,
       "opslag": "balimba.a4.",
-      "thema": "winter"
+      "thema": "winter",
+      "kiezer": true
+    },
+    "5": {
+      "naam": "Anker 5",
+      "woorden": "data/anker5/woorden.json",
+      "tocht": "data/anker5/tocht.json",
+      "stickersPerLevel": 1,
+      "opslag": "balimba.a5.",
+      "vorm": "rondes",
+      "rondes": 4,
+      "eenheid": "Blad",
+      "map": "anker5",
+      "kiezer": true
     }
   }
 }

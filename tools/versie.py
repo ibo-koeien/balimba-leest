@@ -11,8 +11,13 @@ import time
 pad = pathlib.Path(__file__).resolve().parent.parent / "index.html"
 versie = time.strftime("%Y%m%d%H%M")
 tekst = pad.read_text()
-tekst, n = re.subn(r'((?:css/stijl\.css|js/spel\.js))(?:\?v=\d+)?"', rf'\1?v={versie}"', tekst)
+tekst, n = re.subn(r'((?:css/stijl\.css|js/samen\.js|js/spel\.js))(?:\?v=\d+)?"', rf'\1?v={versie}"', tekst)
 tekst, m = re.subn(r'window\.BALIMBA_VERSIE = "\d*"', f'window.BALIMBA_VERSIE = "{versie}"', tekst)
-assert n == 2 and m == 1, (n, m)
+assert n == 3 and m == 1, (n, m)
 pad.write_text(tekst)
+
+ouders = pad.with_name("ouders.html")
+tekst, k = re.subn(r'js/samen\.js\?v=\d+"', f'js/samen.js?v={versie}"', ouders.read_text())
+assert k == 1, k
+ouders.write_text(tekst)
 print("versie", versie)

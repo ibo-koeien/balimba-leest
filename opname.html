@@ -149,7 +149,7 @@
     // in te spreken: de opname hoort bij het woord en telt dan overal mee.
     for (const lvl of w.levels) {
       const items = lvl.woorden.map((woord) => ({ sleutel: "w:" + woord, tekst: woord, zin: false }));
-      delen.push({ id: "level" + lvl.nummer, naam: "Level " + lvl.nummer, items });
+      delen.push({ id: "level" + lvl.nummer, naam: (ed.edities[nr].eenheid || "Level") + " " + lvl.nummer, items });
     }
     if (w.ui) delen.push({ id: "ui", naam: w.ui.naam || "ui-woorden", items: w.ui.woorden.map((woord) => ({ sleutel: "w:" + woord, tekst: woord, zin: false })) });
     for (const b of w.bonus || []) {

@@ -30,6 +30,17 @@
   .groot { font-size: 30px; font-weight: 700; }
   .kop { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
   .kop .kaart .label { color: var(--zacht); font-size: 13px; }
+  .ruim p { margin: 0 0 12px; } .ruim ol { padding-left: 22px; margin: 0 0 12px; } .ruim li { margin-bottom: 8px; }
+  .ruim a:not(.knop) { color: var(--paars); font-weight: 600; }
+  button.knop.vol { background: var(--paars); border-color: var(--paars); color: #fff; }
+  .ruim .knop { margin: 0 6px 6px 0; }
+  #koppelForm { display: grid; gap: 10px; max-width: 440px; margin-bottom: 12px; }
+  #koppelForm label { display: grid; gap: 4px; font-size: 14px; color: var(--zacht); }
+  #koppelForm input { font: inherit; font-size: 16px; color: var(--inkt); background: #fff; padding: 9px 12px; border: 2px solid var(--rand); border-radius: 12px; width: 100%; }
+  #koppelForm button { justify-self: start; }
+  #qr svg { width: min(100%, 300px); height: auto; display: block; margin: 0 0 12px; }
+  .melding { min-height: 1.4em; font-weight: 600; }
+  @media (max-width: 600px) { th, td { padding: 7px 6px; } .balkvak { width: 20%; } .balkvak .balk { min-width: 2px; } }
   .omlaag { color: var(--groen); font-weight: 600; }
 </style>
 </head>
@@ -45,23 +56,62 @@
   <p class="uitleg">
     Leestijd is de tijd tussen het verschijnen van een woord en de tik op het oortje. Per doorgang van een level
     zie je de middelste leestijd (de mediaan), zodat een pauze bij een enkel woord niet meetelt.
-    Vergelijk alleen binnen hetzelfde level. Alles staat alleen op dit apparaat.
+    Vergelijk alleen binnen hetzelfde <span id="eenheid">level</span>. <span id="waarStaat">Alles staat alleen op dit apparaat.</span>
   </p>
   <div class="tabs" id="edities"></div>
   <div class="demo" id="demo" hidden>Dit zijn verzonnen voorbeeldgegevens om te laten zien hoe het dashboard eruitziet.</div>
 
   <div class="kop" id="kop"></div>
 
+  <div id="rondesVak" hidden>
+    <h2>Rondes van 12</h2>
+    <p class="uitleg">In een ronde leest ze elk van de twaalf bladen één keer.</p>
+    <div class="kaart" id="rondes"></div>
+  </div>
+
+  <div id="samenVak" hidden>
+    <h2>Score op meer apparaten</h2>
+    <div class="kaart ruim" id="koppelNieuw" hidden>
+      <p><b>Dit apparaat is nog niet gekoppeld.</b> De score wordt bewaard in een eigen, privé-opslagplaats op je GitHub-account. Eén keer instellen:</p>
+      <ol>
+        <li><a href="https://github.com/new?name=balimba-voortgang&visibility=private&description=Voortgang%20van%20Balimba%20leest" target="_blank" rel="noopener">Maak de opslagplaats</a>. De naam staat al ingevuld. Kies <b>Private</b> en dan <b>Create repository</b>.</li>
+        <li><a href="https://github.com/settings/personal-access-tokens/new?name=Balimba%20leest&description=Bewaart%20de%20voortgang%20van%20het%20leesspel&expires_in=366&contents=write" target="_blank" rel="noopener">Maak de sleutel</a>. Kies bij Repository access <b>Only select repositories</b> en daar alleen <b>balimba-voortgang</b>. Dan onderaan <b>Generate token</b>, en kopieer hem.</li>
+        <li>Plak de sleutel hier. Deel hem met niemand, ook niet in een chat.</li>
+      </ol>
+      <form id="koppelForm">
+        <label>Opslagplaats <input id="koppelRepo" value="ibo-koeien/balimba-voortgang" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Sleutel of koppelcode <input id="koppelSleutel" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+        <button class="knop vol" type="submit">Koppel dit apparaat</button>
+      </form>
+      <p class="uitleg">Heb je al een ander apparaat gekoppeld? Dan hoef je dit niet opnieuw te doen: open daar deze pagina en scan de QR-code, of plak de koppelcode hierboven.</p>
+    </div>
+    <div class="kaart ruim" id="koppelKlaar" hidden>
+      <p><b>Dit apparaat is gekoppeld</b> met <span id="koppelNaam"></span>. <span id="koppelStatus"></span></p>
+      <p>
+        <button class="knop vol" id="toonCode">Koppel een ander apparaat</button>
+        <button class="knop" id="nuGelijk">Nu gelijktrekken</button>
+        <button class="knop" id="ontkoppel">Ontkoppel dit apparaat</button>
+      </p>
+      <div id="codeVak" hidden>
+        <p>Scan deze code met de camera van het andere apparaat en open de link. Laat hem verder aan niemand zien: wie de code heeft, kan bij de opgeslagen score.</p>
+        <div id="qr"></div>
+        <p>Staat het spel daar als icoon op het beginscherm? Open het dan via dat icoon, houd de titel anderhalve seconde ingedrukt en plak daar de koppelcode.</p>
+        <button class="knop" id="kopieer">Kopieer de koppelcode</button>
+      </div>
+    </div>
+    <p class="melding" id="koppelMelding" role="status"></p>
+  </div>
+
   <h2>Leestijd per doorgang</h2>
   <p class="uitleg">Dezelfde lijst, elke keer opnieuw gelezen. Je verwacht dat de leestijd daalt.</p>
   <div class="tabs" id="tabs"></div>
   <div class="kaart" id="doorgangen"></div>
 
-  <h2>Eerste doorgang per level</h2>
+  <h2 id="kopEerste">Eerste doorgang per level</h2>
   <p class="uitleg">De eerste keer dat ze een level leest, kent ze de woorden nog niet. Blijft die leestijd gelijk terwijl de levels moeilijker worden, dan gaat haar lezen zelf vooruit.</p>
   <div class="kaart" id="eerste"></div>
 
-  <h2>Lastige woorden in dit level</h2>
+  <h2 id="kopLastig">Lastige woorden in dit level</h2>
   <p class="uitleg">De woorden waar ze het langst over doet of het vaakst "nog een keer" bij tikt. Handig om samen te oefenen.</p>
   <div class="kaart" id="lastig"></div>
 
@@ -69,6 +119,8 @@
   <div class="kaart" id="ritme"></div>
 </div>
 
+<script src="js/samen.js?v=202612232054"></script>
+<script src="js/qrcode.js"></script>
 <script>
 (async () => {
   "use strict";
@@ -110,10 +162,18 @@
   }
   $("terug").href = "index.html?anker=" + editieNr;
 
-  const alle = demo ? maakDemo() : lees(NS + "metingen", []);
+  // Bij anker 5 (rondes van 12) heet een level een blad, en tellen alle gekoppelde apparaten mee.
+  const editie = ed.edities[editieNr], r12 = editie.vorm === "rondes", eenheid = editie.eenheid || "Level";
+  $("eenheid").textContent = eenheid.toLowerCase();
+  $("kopEerste").textContent = "Eerste doorgang per " + eenheid.toLowerCase();
+  $("kopLastig").textContent = "Lastige woorden in dit " + eenheid.toLowerCase();
+
+  let alle = demo ? maakDemo() : lees(NS + "metingen", []);
   $("demo").hidden = !demo;
   // Alleen de eerste keer dat een woord in een ronde verschijnt, en alleen metingen met een leestijd.
-  const metingen = alle.filter((m) => m.msLees != null && !m.terug);
+  let metingen = [];
+  function gebruik(lijst) { alle = lijst; metingen = alle.filter((m) => m.msLees != null && !m.terug); }
+  gebruik(alle);
 
   const mediaan = (lijst) => { const a = lijst.slice().sort((x, y) => x - y); const n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; };
   const sec = (ms) => (ms / 1000).toFixed(1).replace(".", ",") + " s";
@@ -130,9 +190,14 @@
     }).filter((d) => d.n >= 5);
   }
 
-  const levels = [...new Set(metingen.map((m) => m.level))].sort((a, b) => (typeof a === "string") - (typeof b === "string") || (a > b ? 1 : a < b ? -1 : 0));
-  const naamLevel = (l) => (typeof l === "string" ? l + "-level" : "Level " + l);
-  let gekozen = levels.length ? levels[levels.length - 1] : null;
+  let levels = [], gekozen = null;
+  function telLevels() {
+    levels = [...new Set(metingen.map((m) => m.level))].sort((a, b) => (typeof a === "string") - (typeof b === "string") || (a > b ? 1 : a < b ? -1 : 0));
+    // Begin bij het level waarin ze het laatst gelezen heeft.
+    if (gekozen == null && metingen.length) gekozen = r12 ? metingen.reduce((a, b) => (b.t > a.t ? b : a)).level : levels[levels.length - 1];
+  }
+  telLevels();
+  const naamLevel = (l) => (typeof l === "string" ? l + "-level" : eenheid + " " + l);
 
   function tabel(koppen, rijen) {
     return "<table><tr>" + koppen.map((k) => "<th" + (k.getal ? " class='getal'" : "") + ">" + k.t + "</th>").join("") + "</tr>" +
@@ -172,7 +237,7 @@
     // Kopcijfers voor het gekozen level
     const eerste = dg[0], laatste = dg[dg.length - 1];
     let kop = "";
-    if (laatste) kop += "<div class='kaart'><div class='label'>Level " + gekozen + ", laatste doorgang</div><div class='groot'>" + sec(laatste.med) + "</div><div class='label'>per woord · " + perMin(laatste.med) + " woorden per minuut</div></div>";
+    if (laatste) kop += "<div class='kaart'><div class='label'>" + naamLevel(gekozen) + ", laatste doorgang</div><div class='groot'>" + sec(laatste.med) + "</div><div class='label'>per woord · " + perMin(laatste.med) + " woorden per minuut</div></div>";
     if (dg.length > 1) {
       const verschil = Math.round((1 - laatste.med / eerste.med) * 100);
       kop += "<div class='kaart'><div class='label'>Sinds de eerste doorgang</div><div class='groot " + (verschil > 0 ? "omlaag" : "") + "'>" + (verschil > 0 ? verschil + "% sneller" : verschil < 0 ? -verschil + "% langzamer" : "gelijk") + "</div><div class='label'>" + sec(eerste.med) + " → " + sec(laatste.med) + "</div></div>";
@@ -183,10 +248,10 @@
 
     // Eerste doorgang per level
     const eersten = levels.map((l) => ({ l, d: doorgangenVan(l).find((d) => d.nr === 1) })).filter((x) => x.d);
-    if (!eersten.length) $("eerste").innerHTML = leeg("Nog geen level waarvan de eerste doorgang is gemeten. Level 3 was al gestart voordat de meting begon.");
+    if (!eersten.length) $("eerste").innerHTML = leeg("Nog geen eerste doorgang gemeten.");
     else {
       const max = Math.max(...eersten.map((x) => x.d.med));
-      $("eerste").innerHTML = tabel([{ t: "Level" }, { t: "Wanneer" }, { t: "Leestijd per woord", getal: true }, { t: "", balk: true }, { t: "In één keer goed", getal: true }],
+      $("eerste").innerHTML = tabel([{ t: eenheid }, { t: "Wanneer" }, { t: "Leestijd per woord", getal: true }, { t: "", balk: true }, { t: "In één keer goed", getal: true }],
         eersten.map((x) => [naamLevel(x.l), datum(x.d.van), sec(x.d.med), balk(x.d.med, max), Math.round(x.d.goed * 100) + "%"]));
     }
 
@@ -204,17 +269,17 @@
       const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
       const van = d.getTime(), tot = van + 864e5;
       const rij = metingen.filter((m) => m.t >= van && m.t < tot);
-      dagen.push({ d, n: rij.length, levels: [...new Set(rij.map((m) => m.level))].sort().join(", ") });
+      dagen.push({ d, n: rij.length, levels: [...new Set(rij.map((m) => m.level))].sort((a, b) => String(a).localeCompare(String(b), "nl", { numeric: true })).join(", ") });
     }
     const maxN = Math.max(1, ...dagen.map((x) => x.n));
-    $("ritme").innerHTML = tabel([{ t: "Dag" }, { t: "Woorden", getal: true }, { t: "", balk: true }, { t: "Rondes (ongeveer)", getal: true }, { t: "Level" }],
+    $("ritme").innerHTML = tabel([{ t: "Dag" }, { t: "Woorden", getal: true }, { t: "", balk: true }, { t: r12 ? "Stukjes (ongeveer)" : "Rondes (ongeveer)", getal: true }, { t: eenheid }],
       dagen.map((x) => [x.d.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" }), x.n || "–", x.n ? balk(x.n, maxN) : "", x.n ? Math.round(x.n / 10) : "–", x.levels || ""]));
   }
 
   // Alles wat het spel op dit apparaat bewaart, als één bestand.
   $("export").onclick = () => {
     const uit = {};
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("balimba.")) uit[k] = JSON.parse(localStorage.getItem(k)); } } catch (e) { /* niets te bewaren */ }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("balimba.") && k !== "balimba.koppel") uit[k] = JSON.parse(localStorage.getItem(k)); } } catch (e) { /* niets te bewaren */ }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(uit, null, 1)], { type: "application/json" }));
     a.download = "balimba-gegevens-" + new Date().toISOString().slice(0, 10) + ".json";
@@ -222,6 +287,63 @@
   };
 
   teken();
+
+  // ---------- Rondes van 12 ----------
+  function tekenRondes() {
+    const v = BalimbaSamen.voegSamen(lees(NS + "voortgang", {}), {}), aantal = woordenlijst.levels.length;
+    const laatste = Math.max(editie.rondes || 4, ...Object.keys(v.stuk).map((k) => Number(k.split(".")[0])));
+    const rijen = [];
+    for (let r = 1; r <= laatste; r++) {
+      const klaar = Object.keys(v.sticker).filter((k) => k.startsWith(r + ".")).length;
+      const m = metingen.filter((x) => x.doorgang === r);
+      rijen.push(["Ronde " + r, klaar + " van de " + aantal, balk(klaar || 0.01, aantal), m.length ? sec(mediaan(m.map((x) => x.msLees))) : "–", m.length ? Math.round(m.filter((x) => x.uitkomst === "goed").length / m.length * 100) + "%" : "–"]);
+    }
+    $("rondes").innerHTML = tabel([{ t: "Ronde" }, { t: "Bladen klaar" }, { t: "", balk: true }, { t: "Leestijd per woord", getal: true }, { t: "In één keer goed", getal: true }], rijen);
+  }
+
+  // ---------- Koppelen ----------
+  const meld = (tekst) => { $("koppelMelding").textContent = tekst || ""; };
+  function tekenKoppeling() {
+    const k = BalimbaSamen.koppeling(), s = BalimbaSamen.status();
+    $("koppelNieuw").hidden = !!k; $("koppelKlaar").hidden = !k;
+    if (!k) { $("codeVak").hidden = true; $("qr").innerHTML = ""; }
+    $("koppelNaam").textContent = k ? k.r : "";
+    $("koppelStatus").textContent = s.staat === "goed" ? "Bijgewerkt om " + new Date(s.t).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }) + "." : s.staat === "fout" ? "Bijwerken lukte niet: " + s.reden : "";
+    $("waarStaat").textContent = k ? "Hier tellen alle gekoppelde apparaten mee." : "Alles staat alleen op dit apparaat.";
+  }
+  async function trekGelijk() {
+    if (!BalimbaSamen.koppeling()) { tekenKoppeling(); return; }
+    await BalimbaSamen.trekGelijk(editie);
+    try { gebruik(await BalimbaSamen.alleMetingen(editie)); telLevels(); teken(); }
+    catch (e) { meld("De metingen van andere apparaten konden niet opgehaald worden. " + e.message); }
+    tekenRondes(); tekenKoppeling();
+  }
+  let woordenlijst = null;
+  if (r12 && !demo) {
+    woordenlijst = await fetch(editie.woorden).then((r) => r.json());
+    $("rondesVak").hidden = $("samenVak").hidden = false;
+    $("koppelForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const tekst = $("koppelSleutel").value.trim(), uitCode = /^(github_pat_|gh[a-z]_)/.test(tekst) ? null : BalimbaSamen.leesCode(tekst);
+      const k = uitCode || { r: $("koppelRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), t: tekst };
+      if (!/^[\w.-]+\/[\w.-]+$/.test(k.r) || !/^[\w-]{20,}$/.test(k.t)) { meld("Dit is geen geldige sleutel of koppelcode."); return; }
+      meld("Even controleren…");
+      try { await BalimbaSamen.koppel(k); $("koppelSleutel").value = ""; meld(""); await trekGelijk(); }
+      catch (f) { meld("Koppelen lukte niet. " + f.message); }
+    };
+    $("toonCode").onclick = () => {
+      const code = BalimbaSamen.maakCode(BalimbaSamen.koppeling());
+      const q = qrcode(0, "L");
+      q.addData(new URL("index.html?anker=" + editieNr + "#koppel=" + code, location.href).href); q.make();
+      $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+      $("codeVak").hidden = false;
+      $("kopieer").onclick = async () => { try { await navigator.clipboard.writeText(code); meld("De koppelcode is gekopieerd."); } catch (e) { window.prompt("Kopieer deze koppelcode:", code); } };
+    };
+    $("nuGelijk").onclick = trekGelijk;
+    $("ontkoppel").onclick = () => { if (window.confirm("Dit apparaat ontkoppelen? De score blijft op dit apparaat staan, maar loopt niet meer gelijk met de andere.")) { BalimbaSamen.ontkoppel(); tekenKoppeling(); } };
+    tekenRondes(); tekenKoppeling();
+    await trekGelijk();
+  }
 })().catch((e) => { document.body.insertAdjacentHTML("beforeend", "<p style='padding:16px'>Het dashboard kon niet laden: " + e.message + "</p>"); });
 </script>
 </body>
