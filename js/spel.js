@@ -151,7 +151,7 @@
   }
 
   function toonScherm(naam) {
-    for (const s of ["start", "spel", "klaar", "kiezen", "stickerbord", "finale", "uifeest"]) $(s).classList.toggle("verborgen", s !== naam);
+    for (const s of ["start", "spel", "klaar", "kiezen", "stickerbord", "finale", "uifeest", "show"]) $(s).classList.toggle("verborgen", s !== naam);
   }
 
   function speelAf(el, klas) {
@@ -403,7 +403,7 @@
     });
 
     const strook = $("ministickers");
-    strook.innerHTML = '<svg class="mini-auto" viewBox="0 0 160 150"><use href="#t-racekat"/></svg><b></b>';
+    strook.innerHTML = '<svg class="mini-auto" viewBox="0 0 160 150"><use href="#' + autoBij(klaar) + '"/></svg><b></b>';
     strook.lastChild.textContent = klaar + " van de " + n;
     $("naarBord").classList.toggle("wenk", !!openTegoed());
     $("stilUitleg").classList.toggle("verborgen", rondeWoorden().every(kanHoren));
@@ -737,6 +737,13 @@
     return [p[0] + kant * 82, p[1]];
   }
 
+  // De auto wordt mooier onderweg: na 4 bladen een regenboogturbo, na 8 bladen vleugels.
+  const autoBij = (aantal) => aantal >= 8 ? "t-racekat-vleugels" : aantal >= 4 ? "t-racekat-turbo" : "t-racekat";
+  const aantalGeplakt = () => woorden.levels.filter((_, l) => geplakt(l).length).length;
+  // Brons, zilver, goud, diamant: elke ronde een mooiere beker.
+  const beker = (ronde) => [["#e8a871", "#a8663a"], ["#d5dce8", "#8b97ad"], ["#ffd24a", "#d99a00"], ["#a5ebff", "#4aa9d8"]][Math.min(ronde, 4) - 1];
+  function kleurBeker(el, ronde) { const [k, rand] = beker(ronde); el.style.setProperty("--beker", k); el.style.setProperty("--bekerrand", rand); return el; }
+
   // Waar staat het katje? Bij de laatst geplakte sticker, anders bij het huisje.
   function katPlek() {
     if (isR12()) {
@@ -770,6 +777,8 @@
     }
     return d + "Z";
   }
+
+  const kijkLinks = (loper, links) => loper.firstChild.setAttribute("transform", links ? "translate(160 0) scale(-1 1)" : "");
 
   // Tekent de tocht in een vak. Geeft de stenen terug, per level een rij.
   function tekenTocht(vak, doelLevel, doelUi) {
@@ -817,7 +826,7 @@
       for (let i = 1; i <= aantal; i++) {
         const x = mx + (i - (aantal + 1) / 2) * stap;
         kaart.appendChild(svgEl("circle", { cx: x, cy: my + 48, r: stap * 0.42, fill: "#fff", stroke: i === rondeNu ? "#8a4fff" : "#cbbce8", "stroke-width": i === rondeNu ? 6 : 4 }));
-        if (rondeAf(i)) { const t = svgEl("text", { x, y: my + 48 + stap * 0.24, "text-anchor": "middle", "font-size": stap * 0.68, fill: "#ffb800" }); t.textContent = "★"; kaart.appendChild(t); }
+        if (rondeAf(i)) { const m = stap * 0.62; kaart.appendChild(kleurBeker(svgEl("use", { href: "#t-beker", x: x - m / 2, y: my + 48 - m * 0.53, width: m, height: m * 1.07 }), i)); }
       }
     }
     // Een bordje 'start' boven het huisje.
@@ -905,8 +914,10 @@
     }
 
     const loper = svgEl("svg", { class: "loper", viewBox: "0 0 160 150" });
-    loper.appendChild(svgEl("use", { href: "#" + (tocht.loper || "t-kat") }));
-    Object.assign(loper.style, pct(naastSteen(katPlek())));
+    const kat = katPlek();
+    loper.appendChild(svgEl("use", { href: "#" + (tocht.lus ? autoBij(aantalGeplakt()) : "t-kat") }));
+    if (tocht.lus && naastSteen(kat)[0] < kat[0] && kat[1] > B * 0.6) kijkLinks(loper, true);
+    Object.assign(loper.style, pct(naastSteen(kat)));
     vak.appendChild(loper);
 
     return { stenen, doel, plekken, loper, pct };
@@ -1044,6 +1055,11 @@
     stenen[nieuw.level][nieuw.i].classList.add("net");
     if (levelAf) plekken[nieuw.level].classList.remove("af");     // kleurt zo meteen in
     Object.assign(loper.style, pct(naastSteen(nieuw.van)));
+    if (isR12()) {
+      // De auto kijkt de kant op die hij rijdt. Een nieuw onderdeel krijgt hij pas in het feestje zelf.
+      kijkLinks(loper, naastSteen(tocht.levels[nieuw.level].stappen[nieuw.i])[0] < naastSteen(nieuw.van)[0] - 5);
+      loper.firstChild.setAttribute("href", "#" + autoBij(aantalGeplakt() - 1));
+    }
     void loper.getBoundingClientRect();
     setTimeout(() => {
       loper.classList.add("loopt");
@@ -1052,7 +1068,46 @@
     setTimeout(() => {
       if (levelAf) { plekken[nieuw.level].classList.add("af", "net"); fanfare(); } else { belletje(); }
     }, 1500);
-    if (allesAf()) setTimeout(() => { if (!isR12() || !$("stickerbord").classList.contains("verborgen")) toonFinale(); }, 4200);
+    if (isR12()) {
+      const feest = { 4: "pitstop", 8: "vliegauto", 12: "finish" }[aantalGeplakt()];
+      if (!feest) return;
+      // Tikt ze eerder op het huisje, dan begint het feestje meteen (zie naarStart).
+      wachtFeest = () => { wachtFeest = null; toonShow(feest); };
+      const mijn = wachtFeest;
+      setTimeout(() => { if (wachtFeest === mijn && !$("stickerbord").classList.contains("verborgen")) mijn(); }, 3000);
+      return;
+    }
+    if (allesAf()) setTimeout(toonFinale, 4200);
+  }
+
+  // ---------- Feestjes onderweg: na 4, 8 en 12 bladen ----------
+
+  let wachtFeest = null, showNu = null;
+  async function toonShow(naam) {
+    showNu = naam;
+    stil();
+    st = null;
+    toonScherm("show");
+    BalimbaFeest.zetGeluid(geluidAan);
+    const tekst = { pitstop: ["4 bladen!", "Regenboogturbo!"], vliegauto: ["8 bladen!", "Jouw auto kan vliegen!"], finish: ["12 bladen!", "12 bladen!"] }[naam];
+    const el = $("showTekst"), knoppen = $("showKnoppen");
+    el.textContent = tekst[0]; speelAf(el, "komt");
+    knoppen.classList.add("onzichtbaar");
+    const teken = {};                              // herkent of dit nog dezelfde voorstelling is
+    toonShow.nu = teken;
+    const bezig = () => toonShow.nu === teken && !$("show").classList.contains("verborgen");
+    await BalimbaFeest.speel(naam, $("toneel"));
+    if (!bezig()) return;
+    if (naam === "finish") { toonFinale(); return; }
+    el.textContent = tekst[1]; speelAf(el, "komt");
+    knoppen.classList.remove("onzichtbaar");
+    fanfare();
+    // Een eigen zin als die is ingesproken, anders "Wat lees jij goed!".
+    setTimeout(() => {
+      if (!bezig()) return;
+      if ((inst.zinnen[naam] || []).some((x) => opnames.zinnen.includes(x.id))) zegZin(naam);
+      else if (opnames.zinnen.includes("ronde-klaar-2")) speel("audio/zinnen/ronde-klaar-2.mp3");
+    }, 900);
   }
 
   // ---------- Finale: alle dertig stickers zijn geplakt ----------
@@ -1066,6 +1121,16 @@
     const aap = $("gorilla").cloneNode(true);
     aap.removeAttribute("id"); aap.classList.remove("verborgen");
     feest.append(aap, dier("t-kat"));
+    if (isR12()) {
+      const b = kleurBeker(svgEl("svg", { class: "beker", viewBox: "0 0 140 150" }), rondeNu);
+      b.appendChild(svgEl("use", { href: "#t-beker" }));
+      const nr = svgEl("text", { x: 70, y: 134, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: "#fff", "font-family": "Andika, sans-serif" });
+      nr.textContent = String(rondeNu);
+      b.appendChild(nr);
+      feest.insertBefore(b, feest.lastChild);
+      BalimbaFeest.zetGeluid(geluidAan);
+      BalimbaFeest.vuurwerk($("vuurwerk"));
+    }
 
     const conf = $("confetti");
     conf.innerHTML = "";
@@ -1085,6 +1150,8 @@
   }
 
   function naarStart() {
+    if (wachtFeest) { wachtFeest(); return; }
+    BalimbaFeest.stop();
     stil();
     st = null;
     vulStart();
@@ -1145,6 +1212,7 @@
       // Voorbeeld voor de ouder: index.html?toon=aap laat de dansende aap zien, zonder iets te bewaren.
       const toon = new URLSearchParams(location.search).get("toon");
       if (toon === "finale") toonFinale();
+      if (isR12() && ["pitstop", "vliegauto", "finish"].includes(toon)) toonShow(toon);
       if (toon === "uifeest") toonUifeest(false);
       if (toon === "aap") {
         maakSterren($("eindsterren"), inst.rondeGrootte, inst.rondeGrootte);
@@ -1175,6 +1243,8 @@
   $("oor").addEventListener("click", opOor);
   $("naarHuis").addEventListener("click", naarStart);
   $("klaarHuis").addEventListener("click", naarStart);
+  $("showNogEens").addEventListener("click", () => toonShow(showNu));
+  $("showHuis").addEventListener("click", naarStart);
   $("bordHuis").addEventListener("click", naarStart);
   $("finaleHuis").addEventListener("click", naarStart);
   $("uifeestHuis").addEventListener("click", naarStart);
@@ -1195,6 +1265,7 @@
   window.addEventListener("online", () => { if (woorden) trekGelijk(); });
   // Draaien van het scherm: woord opnieuw passend maken, en de kaart liggend of staand tekenen.
   window.addEventListener("resize", () => {
+    if (!$("show").classList.contains("verborgen")) BalimbaFeest.kader($("toneel"));
     if (st) pasWoord();
     if (!isR12() || !tochtBasis || !tochtBasis.staand) return;
     const wissel = tocht !== (window.innerHeight > window.innerWidth ? tochtBasis.staand : tochtBasis);

@@ -18,3 +18,9 @@ nooit in deze openbare code. Voortgang kan alleen groeien, dus samenvoegen gooit
 Zonder verbinding speelt het spel gewoon door en werkt het later bij.
 
 `js/qrcode.js` is qrcode-generator 2.0.4 van Kazuhiko Arase (MIT).
+
+### Feestjes onderweg
+
+Na 4 bladen volgt een pitstop, na 8 een vliegende auto en na 12 de finish met een beker (brons, zilver,
+goud, diamant voor ronde 1 tot en met 4). De tekeningen en bewegingen staan in `js/feestjes.js`.
+Bekijken zonder dat het meetelt: `index.html?anker=5&proef&toon=pitstop` (of `vliegauto`, `finish`).

@@ -51,6 +51,18 @@
         "tekst": "Je hebt de hele tocht gedaan! De Grote Aap is ontzettend trots op jou!"
       }
     ],
+    "pitstop": [
+      {
+        "id": "pitstop-1",
+        "tekst": "Vier bladen! Tijd voor een pitstop. Jouw auto heeft nu een regenboogturbo!"
+      }
+    ],
+    "vliegauto": [
+      {
+        "id": "vliegauto-1",
+        "tekst": "Acht bladen! Kijk nou, jouw auto kan vliegen!"
+      }
+    ],
     "uiKlaar": [
       {
         "id": "ui-klaar-1",

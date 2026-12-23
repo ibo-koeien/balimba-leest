@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/stijl.css?v=202612232054">
+<link rel="stylesheet" href="css/stijl.css?v=202612232116">
 </head>
 <body data-vorm="alleen">
 
@@ -243,15 +243,44 @@
     <rect x="14" y="40" width="112" height="28" rx="4" fill="#fff" stroke="#2b1b4a" stroke-width="3"/>
     <path d="M16 42 h14 v12 h-14z M44 42 h14 v12 h-14z M72 42 h14 v12 h-14z M100 42 h14 v12 h-14z M30 54 h14 v12 h-14z M58 54 h14 v12 h-14z M86 54 h14 v12 h-14z M114 54 h10 v12 h-10z" fill="#2b1b4a"/>
   </symbol>
-  <symbol id="t-racekat" viewBox="0 0 160 150">
+  <symbol id="t-wiel" viewBox="-20 -20 40 40">
+    <circle r="19" fill="#2b1b4a"/><circle r="9" fill="#ffd24a"/><path d="M0 -16 V-12 M0 16 V12 M-16 0 H-12 M16 0 H12" stroke="#8d84a8" stroke-width="3" stroke-linecap="round"/><circle cx="3" cy="-3" r="2.5" fill="#fff"/>
+  </symbol>
+  <symbol id="t-wielregen" viewBox="-20 -20 40 40">
+    <circle r="19" fill="#2b1b4a"/>
+    <g fill="none" stroke-width="7.5" stroke-dasharray="13.6 68.1"><circle r="13" stroke="#ff6f8f"/><circle r="13" stroke="#ffb04d" transform="rotate(60)"/><circle r="13" stroke="#ffe066" transform="rotate(120)"/><circle r="13" stroke="#7ed69a" transform="rotate(180)"/><circle r="13" stroke="#6fb7ff" transform="rotate(240)"/><circle r="13" stroke="#b48cf0" transform="rotate(300)"/></g>
+    <circle r="7" fill="#fff"/>
+  </symbol>
+  <!-- De raceauto rijdt naar rechts. Turbo (na 4 bladen) en vleugels (na 8) komen erbij. -->
+  <symbol id="t-autolijf" viewBox="0 0 160 150" overflow="visible">
     <use href="#t-kat" x="26" y="-6" width="108" height="101"/>
-    <path d="M10 96 Q14 76 42 78 L54 92 H112 L122 76 Q148 78 152 98 V116 H10Z" fill="#ff5f7e" stroke="#c23a5a" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M134 78 V60 H156" fill="none" stroke="#c23a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M12 104 H150" stroke="#fff" stroke-width="5"/>
-    <circle cx="82" cy="104" r="12" fill="#fff" stroke="#c23a5a" stroke-width="3"/>
-    <path d="M78 99 L83 96 V112" fill="none" stroke="#8a4fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-    <g fill="#2b1b4a"><circle cx="38" cy="120" r="19"/><circle cx="124" cy="120" r="19"/></g>
-    <g fill="#ffd24a"><circle cx="38" cy="120" r="8"/><circle cx="124" cy="120" r="8"/></g>
+    <path d="M26 78 V60 H4" fill="none" stroke="#c23a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 98 Q12 78 38 76 L48 92 H106 L118 78 Q146 80 154 104 V116 H8Z" fill="#ff5f7e" stroke="#c23a5a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M10 105 H152" stroke="#fff" stroke-width="5"/>
+    <circle cx="80" cy="104" r="12" fill="#fff" stroke="#c23a5a" stroke-width="3"/>
+    <path d="M80 96 l2.5 5.4 5.9 .6 -4.4 4 1.2 5.8 -5.2 -2.9 -5.2 2.9 1.2 -5.8 -4.4 -4 5.9 -.6z" fill="#8a4fff"/>
+    <circle cx="146" cy="96" r="5" fill="#fff0a3" stroke="#d99a00" stroke-width="2"/>
+  </symbol>
+  <symbol id="t-racekat" viewBox="0 0 160 150" overflow="visible">
+    <use href="#t-autolijf" width="160" height="150"/><use href="#t-wiel" x="18" y="100" width="40" height="40"/><use href="#t-wiel" x="104" y="100" width="40" height="40"/>
+  </symbol>
+  <symbol id="t-racekat-turbo" viewBox="0 0 160 150" overflow="visible">
+    <g fill="none" stroke-width="6.4"><path d="M10 88 q-16 -6 -32 0 t-32 0" stroke="#ff6f8f"/><path d="M10 94 q-16 -6 -32 0 t-32 0" stroke="#ffb04d"/><path d="M10 100 q-16 -6 -32 0 t-32 0" stroke="#ffe066"/><path d="M10 106 q-16 -6 -32 0 t-32 0" stroke="#7ed69a"/><path d="M10 112 q-16 -6 -32 0 t-32 0" stroke="#6fb7ff"/></g>
+    <use href="#t-autolijf" width="160" height="150"/><use href="#t-wielregen" x="18" y="100" width="40" height="40"/><use href="#t-wielregen" x="104" y="100" width="40" height="40"/>
+  </symbol>
+  <symbol id="t-racekat-vleugels" viewBox="0 0 160 150" overflow="visible">
+    <use href="#t-racekat-turbo" width="160" height="150"/>
+    <path d="M74 94 Q64 38 16 24 Q22 40 16 46 Q32 50 28 62 Q46 64 44 78 Q60 82 74 94Z" fill="#fff" stroke="#a98be0" stroke-width="3" stroke-linejoin="round"/>
+  </symbol>
+  <!-- De beker: brons, zilver, goud en diamant voor ronde 1 tot en met 4 (kleur via --beker) -->
+  <symbol id="t-beker" viewBox="0 0 140 150" overflow="visible">
+    <path d="M34 28 H10 Q10 74 48 76 M106 28 H130 Q130 74 92 76" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round"/>
+    <path d="M34 28 H10 Q10 74 48 76 M106 28 H130 Q130 74 92 76" fill="none" style="stroke:var(--bekerrand)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M62 88 H78 L82 118 H58Z" style="fill:var(--bekerrand)"/>
+    <path d="M30 12 H110 Q110 92 70 94 Q30 92 30 12Z" style="fill:var(--beker);stroke:var(--bekerrand)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M42 22 Q42 58 54 72" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".75"/>
+    <path d="M70 28 l6.5 13.4 14.8 2 -10.8 10.2 2.7 14.6 -13.2 -7.1 -13.2 7.1 2.7 -14.6 -10.8 -10.2 14.8 -2z" fill="#fff"/>
+    <rect x="38" y="116" width="64" height="24" rx="6" fill="#5d2fc4"/>
   </symbol>
 </svg>
 
@@ -390,16 +419,30 @@
   </div>
 </section>
 
+<!-- Tussenfeestjes op het circuit: pitstop, vliegende auto en finish (js/feestjes.js) -->
+<section id="show" class="scherm verborgen">
+  <svg id="toneel" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+  <h2 class="finaletekst" id="showTekst"></h2>
+  <div class="keuze" id="showKnoppen">
+    <button class="rond opnieuw" id="showNogEens" aria-label="Nog een keer kijken">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="rond stil" id="showHuis" aria-label="Terug naar het begin"><span>⌂</span></button>
+  </div>
+</section>
+
 <!-- Finale: de hele tocht is af -->
 <section id="finale" class="scherm verborgen">
   <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <svg id="vuurwerk" aria-hidden="true"></svg>
   <h2 class="finaletekst" id="finaleTekst"></h2>
   <div class="feest" id="feest" aria-hidden="true"></div>
   <button class="rond stil" id="finaleHuis" aria-label="Terug naar het begin"><span>⌂</span></button>
 </section>
 
-<script>window.BALIMBA_VERSIE = "202612232054";</script>
-<script src="js/samen.js?v=202612232054"></script>
-<script src="js/spel.js?v=202612232054"></script>
+<script>window.BALIMBA_VERSIE = "202612232116";</script>
+<script src="js/samen.js?v=202612232116"></script>
+<script src="js/feestjes.js?v=202612232116"></script>
+<script src="js/spel.js?v=202612232116"></script>
 </body>
 </html>

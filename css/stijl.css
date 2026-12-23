@@ -527,3 +527,24 @@ body[data-vorm="alleen"] .goed .duim { display: inline; }
   #start .duo { display: none; }
   .bord { margin-top: 70px; }
 }
+
+/* ---------- Tussenfeestjes op het circuit ---------- */
+#show { justify-content: space-between; overflow: hidden; }
+#toneel { position: absolute; inset: 0; width: 100%; height: 100%; }
+#show .finaletekst { z-index: 2; margin-top: clamp(0px, 2vh, 20px); }
+.finaletekst.komt { animation: komt .4s ease; }
+#showKnoppen { z-index: 2; margin: 0; }
+#showKnoppen.onzichtbaar { visibility: hidden; }
+#showKnoppen .rond { width: 92px; height: 92px; font-size: 44px; }
+#showKnoppen .rond svg { width: 50px; height: 50px; }
+#toneel .gorilla-deel { width: auto; }
+.f-vleugel { animation: f-klap .42s ease-in-out infinite alternate; }
+@keyframes f-klap { from { transform: rotate(-10deg) scaleY(1); } to { transform: rotate(14deg) scaleY(.72); } }
+.f-vlag { transform-origin: 0 -64px; animation: f-wapper .5s ease-in-out infinite alternate; }
+@keyframes f-wapper { from { transform: skewY(-8deg); } to { transform: skewY(9deg); } }
+#vuurwerk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.feest .beker { width: clamp(96px, 15vw, 170px); overflow: visible; animation: beker-op .9s cubic-bezier(.2, 1.6, .4, 1) .3s both, beker-glans 1.6s ease-in-out 1.3s infinite; }
+@keyframes beker-op { from { transform: translateY(60px) scale(0); } to { transform: none; } }
+@keyframes beker-glans { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-10px); } }
+@media (max-width: 600px) { .feest .gorilla { width: 150px; } .feest .beker { width: 88px; } }
+@media (prefers-reduced-motion: reduce) { .f-vleugel, .f-vlag, .feest .beker { animation: none !important; } }
